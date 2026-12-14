@@ -34,15 +34,25 @@ if (posts.length < 1 || posts.length > 4) {
 }
 
 const addressPattern = /^https:\/\/(www\.|mobile\.)?(x|twitter)\.com\/[A-Za-z0-9_]+\/status\/\d+$/;
-const seen = new Set<string>();
+const seenIds = new Set<string>();
+const handles = new Set<string>();
 for (const post of posts) {
   if (typeof post !== 'string' || !addressPattern.test(post)) {
     fail(`not a canonical X post address: ${String(post)}`);
   }
-  if (seen.has(post)) {
-    fail(`duplicate post address: ${post}`);
+  // The house reads a post named twice as one, and refuses posts spread over
+  // more than one X account, so catch both here where the fix is obvious.
+  const match = post.match(/\.com\/([A-Za-z0-9_]+)\/status\/(\d+)$/);
+  const handle = (match?.[1] ?? '').toLowerCase();
+  const id = match?.[2] ?? post;
+  if (seenIds.has(id)) {
+    fail(`duplicate post id: ${id}`);
   }
-  seen.add(post);
+  seenIds.add(id);
+  handles.add(handle);
+}
+if (handles.size !== 1) {
+  fail(`posts must all come from one X account, found: ${[...handles].join(', ')}`);
 }
 
 mkdirSync(outputDir, { recursive: true });
